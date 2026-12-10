@@ -72,7 +72,40 @@
   textarea { min-height: 148px; resize: vertical; line-height: 1.5; }
   input::placeholder, textarea::placeholder { color: rgba(0, 0, 0, 0.35); }
   input:focus, textarea:focus { border-color: var(--pink); background: var(--white); }
-  .invalid input, .invalid textarea, .invalid .pill { border-color: var(--pink); }
+  input[type="tel"], input[type="number"], input[type="url"], input[type="date"], input[type="time"], select {
+    width: 100%; font: inherit; font-size: 16px; color: var(--ink);
+    background: var(--mist); border: 1px solid transparent; border-radius: 14px;
+    padding: 16px 18px; outline: none; transition: border-color .2s, background .2s; min-height: 56px;
+  }
+  input[type="tel"]:focus, input[type="number"]:focus, input[type="url"]:focus, input[type="date"]:focus, input[type="time"]:focus, select:focus { border-color: var(--pink); background: var(--white); }
+  input[type="date"], input[type="time"] { max-width: 280px; }
+  .select { position: relative; }
+  .select select { appearance: none; padding-right: 48px; cursor: pointer; }
+  .select select:invalid, .select select:has(option[value=""]:checked) { color: rgba(0,0,0,.45); }
+  .select::after { content: ""; position: absolute; right: 22px; top: 50%; width: 8px; height: 8px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+  .other-input { margin-top: 4px; }
+  .hint { margin-top: -4px; }
+  .err { color: var(--pink); min-height: 0; }
+  .err:empty { display: none; }
+  fieldset.field { border: 0; min-width: 0; }
+  fieldset.field legend { margin-bottom: 12px; float: left; width: 100%; }
+  fieldset.field legend + * { clear: both; }
+  .invalid input, .invalid textarea, .invalid select, .invalid .pill, .invalid .dot span { border-color: var(--pink); }
+
+  /* Checkbox pills: square tick box */
+  .pill.checkbox input { border-radius: 5px; }
+  .pill.checkbox input::after { width: 10px; height: 6px; border-radius: 0; background: none; border-left: 2px solid var(--white); border-bottom: 2px solid var(--white); transform: rotate(-45deg) scale(0); margin-top: -2px; }
+  .pill.checkbox input:checked::after { transform: rotate(-45deg) scale(1); }
+
+  /* Linear scale */
+  .scale { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .scale-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dot { cursor: pointer; }
+  .dot input { position: absolute; opacity: 0; pointer-events: none; }
+  .dot span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--mist); border: 1px solid transparent; font-weight: 500; font-variant-numeric: tabular-nums; transition: background .2s, color .2s; }
+  .dot:hover span { background: var(--blush); }
+  .dot input:checked + span { background: var(--ink); color: var(--white); }
+  .dot input:focus-visible + span { outline: 2px solid var(--pink); outline-offset: 2px; }
 
   .options { display: flex; gap: 12px; flex-wrap: wrap; }
   .pill { display: inline-flex; align-items: center; gap: 10px; background: var(--mist); border: 1px solid transparent; border-radius: 999px; padding: 14px 22px 14px 16px; cursor: pointer; font-weight: 500; font-size: 16px; transition: background .2s, color .2s; }
@@ -116,6 +149,8 @@
     footer { padding: 0 32px 40px; }
   }
   @media (max-width: 809.98px) {
+    .dot span { width: 42px; height: 42px; }
+    .scale { flex-direction: column; align-items: flex-start; gap: 10px; }
     .cover { padding: 32px 20px 48px; }
     .cover .wrap { gap: 40px; }
     .cover-top { flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -240,23 +275,44 @@ function parseCSV(text) {
   return rows;
 }
 
+/* ---------- Field types (write any of these words in the "type" column) ---------- */
+const TYPES = {
+  short: ["short", "short answer", "text"],
+  long: ["long", "long answer", "paragraph", "textarea"],
+  email: ["email"],
+  phone: ["phone", "tel", "phone number"],
+  number: ["number"],
+  link: ["link", "url", "website"],
+  date: ["date"],
+  time: ["time"],
+  choice: ["multiple choice", "choice", "radio", "single choice"],
+  checkboxes: ["checkboxes", "checkbox", "multi", "multi select", "multiple select"],
+  dropdown: ["dropdown", "select"],
+  scale: ["scale", "linear scale", "rating"],
+};
+const kindOf = (t) => Object.keys(TYPES).find((k) => TYPES[k].includes(t)) || "short";
+const isOther = (o) => /^other\b/i.test(o);
+
 /* ---------- Turn sheet rows into sections ---------- */
 function rowsToConfig(rows) {
   const head = rows.shift().map((h) => h.trim().toLowerCase());
   const col = (r, k) => (r[head.indexOf(k)] ?? "").trim();
   const cfg = { intro: "", sections: [] };
+  const seen = {};
   for (const r of rows) {
-    const type = col(r, "type").toLowerCase();
+    const type = col(r, "type").toLowerCase().replace(/\s+/g, " ");
     const text = col(r, "text");
     if (!type || !text) continue;
     if (type === "intro") { cfg.intro = text; continue; }
     if (type === "section") { cfg.sections.push({ title: text, lead: col(r, "help"), qs: [] }); continue; }
     if (!cfg.sections.length) cfg.sections.push({ title: "Questions", lead: "", qs: [] });
+    seen[text] = (seen[text] || 0) + 1;
     cfg.sections.at(-1).qs.push({
-      type: ["text", "email", "textarea", "radio"].includes(type) ? type : "text",
+      kind: kindOf(type),
       q: text,
+      key: seen[text] > 1 ? `${text} (${seen[text]})` : text,
       help: col(r, "help"),
-      req: /^(y|yes|true|1)$/i.test(col(r, "required")),
+      req: /^(y|yes|true|1|required)$/i.test(col(r, "required")),
       options: col(r, "options").split("|").map((s) => s.trim()).filter(Boolean),
       ph: col(r, "placeholder"),
     });
@@ -274,7 +330,61 @@ async function loadConfig() {
 }
 
 /* ---------- Render ---------- */
+let CONFIG = null;
+let uid = 0;
+
+function fieldHTML(q) {
+  const id = "f" + uid++;
+  const name = esc(q.key);
+  const label = `<span class="q">${esc(q.q)}${q.req ? '<span class="req"> *</span>' : ""}</span>`;
+  const help = q.help ? `<span class="body">${esc(q.help)}</span>` : "";
+  const head = (tag) => tag === "legend"
+    ? `<legend class="q-text">${label}${help}</legend>`
+    : `<label class="q-text" for="${id}">${label}${help}</label>`;
+  const wrap = (inner, group) => group
+    ? `<fieldset class="field" data-kind="${q.kind}" data-req="${q.req}" data-key="${name}">${head("legend")}${inner}<p class="err mono"></p></fieldset>`
+    : `<div class="field" data-kind="${q.kind}" data-req="${q.req}" data-key="${name}">${head("label")}${inner}<p class="err mono"></p></div>`;
+
+  const otherBox = `<input type="text" class="other-input" name="${name}__other" placeholder="Type your answer" hidden />`;
+
+  switch (q.kind) {
+    case "long":
+      return wrap(`<textarea id="${id}" name="${name}" placeholder="${esc(q.ph || "Write as much as you like…")}"></textarea>`);
+    case "choice":
+    case "checkboxes": {
+      const t = q.kind === "choice" ? "radio" : "checkbox";
+      const opts = q.options.length ? q.options : ["Yes", "No"];
+      const pills = opts.map((o) => `<label class="pill ${t}"><input type="${t}" name="${name}" value="${esc(o)}" ${isOther(o) ? "data-other" : ""}/>${esc(o)}</label>`).join("");
+      const hint = q.kind === "checkboxes" ? `<span class="body hint">Pick as many as you like</span>` : "";
+      return wrap(`${hint}<div class="options">${pills}</div>${opts.some(isOther) ? otherBox : ""}`, true);
+    }
+    case "dropdown": {
+      const opts = q.options.map((o) => `<option value="${esc(o)}" ${isOther(o) ? "data-other" : ""}>${esc(o)}</option>`).join("");
+      return wrap(`<div class="select"><select id="${id}" name="${name}"><option value="">${esc(q.ph || "Choose one")}</option>${opts}</select></div>${q.options.some(isOther) ? otherBox : ""}`);
+    }
+    case "scale": {
+      const m = (q.options.join(" ").match(/\d+/g) || ["1", "5"]).map(Number);
+      const lo = Math.min(m[0], m.at(-1)), hi = Math.max(m[0], m.at(-1));
+      const [loLabel, hiLabel] = (q.ph || "").split("|").map((s) => s.trim());
+      const steps = [];
+      for (let n = lo; n <= hi && steps.length < 11; n++) steps.push(n);
+      return wrap(`<div class="scale">
+        ${loLabel ? `<span class="body">${esc(loLabel)}</span>` : ""}
+        <div class="scale-row">${steps.map((n) => `<label class="dot"><input type="radio" name="${name}" value="${n}" /><span>${n}</span></label>`).join("")}</div>
+        ${hiLabel ? `<span class="body">${esc(hiLabel)}</span>` : ""}
+      </div>`, true);
+    }
+    default: {
+      const map = { short: "text", email: "email", phone: "tel", number: "number", link: "url", date: "date", time: "time" };
+      const ph = { email: "you@yourbrand.com", phone: "+91 98765 43210", link: "https://", number: "0" }[q.kind] || "Your answer";
+      const extra = q.kind === "phone" ? ' inputmode="tel" autocomplete="tel"' : q.kind === "email" ? ' autocomplete="email"' : "";
+      return wrap(`<input type="${map[q.kind]}" id="${id}" name="${name}" placeholder="${esc(q.ph || ph)}"${extra} />`);
+    }
+  }
+}
+
 function render(cfg) {
+  CONFIG = cfg;
   const fill = (s) => s.replaceAll("{name}", P.name || "there").replaceAll("{brand}", P.brand || "your brand");
   if (cfg.intro) {
     const hasTag = cfg.intro.includes("{name}");
@@ -285,7 +395,6 @@ function render(cfg) {
   const total = cfg.sections.length - 1;
   const count = cfg.sections.length;
   $("#meta").textContent = `${count} section${count === 1 ? "" : "s"} ● about ${Math.max(5, Math.round(cfg.sections.reduce((n, s) => n + s.qs.length, 0) * 0.6))} min ● * required`;
-  let uid = 0;
   $("#sections").innerHTML = cfg.sections.map((s, si) => `
     <section class="card">
       <div class="card-head">
@@ -293,32 +402,70 @@ function render(cfg) {
         <div><h2>${esc(s.title)}</h2>${s.lead ? `<p class="serif">${esc(s.lead)}</p>` : ""}</div>
       </div>
       <div class="rule"></div>
-      <div class="questions">${s.qs.map((q) => {
-        const id = "f" + uid++;
-        const label = `<span class="q">${esc(q.q)}${q.req ? '<span class="req"> *</span>' : ""}</span>`;
-        const help = q.help ? `<span class="body">${esc(q.help)}</span>` : "";
-        if (q.type === "radio") {
-          const opts = q.options.length ? q.options : ["Yes", "No"];
-          return `<fieldset class="field" style="border:0">
-            <legend class="q-text" style="margin-bottom:12px">${label}${help}</legend>
-            <div class="options">${opts.map((o) => `<label class="pill"><input type="radio" name="${esc(q.q)}" value="${esc(o)}" ${q.req ? "required" : ""}/>${esc(o)}</label>`).join("")}</div>
-          </fieldset>`;
-        }
-        const ph = esc(q.ph || (q.type === "textarea" ? "Write as much as you like…" : "Your answer"));
-        const attrs = `id="${id}" name="${esc(q.q)}" data-type="${q.type}" placeholder="${ph}" ${q.req ? "required" : ""}`;
-        const input = q.type === "textarea" ? `<textarea ${attrs}></textarea>` : `<input type="${q.type}" ${attrs} />`;
-        return `<div class="field"><label class="q-text" for="${id}">${label}${help}</label>${input}</div>`;
-      }).join("")}</div>
+      <div class="questions">${s.qs.map(fieldHTML).join("")}</div>
     </section>`).join("");
 
   // Prefill name / brand from the link
-  form.querySelectorAll("input[type=text]").forEach((el) => {
-    const n = el.name.toLowerCase();
+  form.querySelectorAll(".field[data-kind=short] input").forEach((el) => {
+    const n = el.name.toLowerCase().trim();
     if (P.brand && n.includes("brand name")) el.value = P.brand;
-    else if (P.name && /^(your )?name$/.test(n.trim())) el.value = P.name;
+    else if (P.name && /^(your )?name$/.test(n)) el.value = P.name;
   });
   btn.hidden = false;
 }
+
+/* ---------- Read and check answers ---------- */
+function readField(f) {
+  const kind = f.dataset.kind;
+  const other = f.querySelector(".other-input");
+  const otherText = other && !other.hidden ? other.value.trim() : "";
+  if (kind === "choice" || kind === "scale") {
+    const c = f.querySelector("input:checked:not(.other-input)");
+    if (!c) return "";
+    return c.hasAttribute("data-other") ? (otherText ? `Other: ${otherText}` : "Other") : c.value;
+  }
+  if (kind === "checkboxes") {
+    return [...f.querySelectorAll("input[type=checkbox]:checked")]
+      .map((c) => (c.hasAttribute("data-other") ? (otherText ? `Other: ${otherText}` : "Other") : c.value)).join(", ");
+  }
+  if (kind === "dropdown") {
+    const sel = f.querySelector("select");
+    const opt = sel.selectedOptions[0];
+    return opt?.hasAttribute("data-other") ? (otherText ? `Other: ${otherText}` : "Other") : sel.value;
+  }
+  return (f.querySelector("input, textarea")?.value || "").trim();
+}
+
+function checkField(f) {
+  const kind = f.dataset.kind;
+  const value = readField(f);
+  const other = f.querySelector(".other-input");
+  if (f.dataset.req === "true" && !value) return kind === "checkboxes" ? "Pick at least one" : kind === "dropdown" ? "Choose an option" : ["choice", "scale"].includes(kind) ? "Pick one" : "This one’s required";
+  if (other && !other.hidden && !other.value.trim()) return "Tell me what “Other” is";
+  const input = f.querySelector("input:not([type=radio]):not([type=checkbox]):not(.other-input)");
+  if (value && input && !input.checkValidity()) {
+    return { email: "That email doesn’t look right", link: "Add the full link, starting with https://", number: "Numbers only", phone: "That number doesn’t look right" }[kind] || "Check this answer";
+  }
+  return "";
+}
+
+function setError(f, msg) {
+  f.classList.toggle("invalid", !!msg);
+  f.querySelector(".err").textContent = msg;
+}
+
+// Show the "Other" text box when Other is picked, clear errors as people fix things
+form.addEventListener("change", (e) => {
+  const f = e.target.closest(".field");
+  if (!f) return;
+  const other = f.querySelector(".other-input");
+  if (other) {
+    const on = !!f.querySelector("input[data-other]:checked") || !!f.querySelector("select")?.selectedOptions[0]?.hasAttribute("data-other");
+    other.hidden = !on;
+    if (on && e.target !== other) other.focus();
+  }
+  if (f.classList.contains("invalid")) setError(f, checkField(f));
+});
 
 /* ---------- Boot ---------- */
 (async () => {
@@ -331,32 +478,37 @@ function render(cfg) {
 })();
 
 /* ---------- Submit ---------- */
-form.addEventListener("input", (e) => e.target.closest(".field")?.classList.remove("invalid"));
+form.addEventListener("input", (e) => {
+  const f = e.target.closest(".field");
+  if (f?.classList.contains("invalid")) setError(f, checkField(f));
+});
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   btn.classList.remove("error");
 
   let firstBad = null;
-  form.querySelectorAll("[required]").forEach((el) => {
-    const ok = el.type === "radio" ? form.querySelector(`[name="${CSS.escape(el.name)}"]:checked`) : el.checkValidity();
-    el.closest(".field").classList.toggle("invalid", !ok);
-    if (!ok && !firstBad) firstBad = el;
+  form.querySelectorAll(".field").forEach((f) => {
+    const msg = checkField(f);
+    setError(f, msg);
+    if (msg && !firstBad) firstBad = f;
   });
   if (firstBad) {
-    firstBad.closest(".field").scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(() => firstBad.focus({ preventScroll: true }), 400);
-    btn.textContent = "A few answers are missing";
+    firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => firstBad.querySelector("input:not([hidden]), textarea, select")?.focus({ preventScroll: true }), 400);
+    const n = form.querySelectorAll(".field.invalid").length;
+    btn.textContent = `${n} answer${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} a look`;
     setTimeout(() => (btn.textContent = "Send it over"), 2500);
     return;
   }
+  if (form.botcheck.checked) return;
 
   btn.disabled = true;
   btn.textContent = "Sending…";
-  const data = Object.fromEntries(new FormData(form));
-  delete data.botcheck;
+  const data = {};
+  form.querySelectorAll(".field").forEach((f) => { data[f.dataset.key] = readField(f) || "(skipped)"; });
   const brand = Object.entries(data).find(([k]) => k.toLowerCase().includes("brand name"))?.[1] || P.brand;
-  const email = form.querySelector("[data-type=email]")?.value;
+  const email = form.querySelector(".field[data-kind=email] input")?.value;
 
   try {
     const res = await fetch("https://api.web3forms.com/submit", {
