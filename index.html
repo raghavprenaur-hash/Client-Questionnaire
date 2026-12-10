@@ -408,8 +408,8 @@ function render(cfg) {
   // Prefill name / brand from the link
   form.querySelectorAll(".field[data-kind=short] input").forEach((el) => {
     const n = el.name.toLowerCase().trim();
-    if (P.brand && n.includes("brand name")) el.value = P.brand;
-    else if (P.name && /^(your )?name$/.test(n)) el.value = P.name;
+    if (n.includes("brand")) { if (P.brand && n.includes("name")) el.value = P.brand; }
+    else if (P.name && /\bname\b/.test(n)) el.value = P.name;
   });
   btn.hidden = false;
 }
