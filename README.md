@@ -26,7 +26,7 @@ The Sheet must stay shared as “Anyone with the link can view”, or the site c
 
 ## Getting answers
 
-Get a free key at https://web3forms.com, paste it into `index.html` at `PASTE-YOUR-WEB3FORMS-KEY-HERE`.
+Connected to Web3Forms (form “Client Questionnaire” on raghavgoyal572@gmail.com). The key is in `index.html` as `WEB3FORMS_ACCESS_KEY`.
 Answers arrive by email with the brand name in the subject.
 
 ## Neue Haas Grotesk
