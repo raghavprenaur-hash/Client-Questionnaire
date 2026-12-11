@@ -468,14 +468,31 @@ form.addEventListener("change", (e) => {
 });
 
 /* ---------- Boot ---------- */
-(async () => {
-  try {
-    render(await loadConfig());
-  } catch (err) {
-    console.error(err);
-    $("#sections").innerHTML = `<section class="card"><p class="serif">Couldn’t load the questions right now. Give it a refresh, or message Raghav directly.</p></section>`;
-  }
-})();
+const PREVIEW = params.has("preview");
+if (PREVIEW) {
+  // Live preview inside the builder: questions arrive from the builder, nothing gets sent
+  window.addEventListener("message", (e) => {
+    if (e.source !== window.parent || e.data?.type !== "cq-preview") return;
+    try {
+      const y = window.scrollY;
+      uid = 0;
+      render(rowsToConfig(e.data.rows.map((r) => [...r])));
+      window.scrollTo(0, y);
+    } catch (err) {
+      $("#sections").innerHTML = `<section class="card"><p class="serif">Add a question to see the preview.</p></section>`;
+    }
+  });
+  window.parent.postMessage({ type: "cq-ready" }, "*");
+} else {
+  (async () => {
+    try {
+      render(await loadConfig());
+    } catch (err) {
+      console.error(err);
+      $("#sections").innerHTML = `<section class="card"><p class="serif">Couldn’t load the questions right now. Give it a refresh, or message Raghav directly.</p></section>`;
+    }
+  })();
+}
 
 /* ---------- Submit ---------- */
 form.addEventListener("input", (e) => {
@@ -502,6 +519,7 @@ form.addEventListener("submit", async (e) => {
     return;
   }
   if (form.botcheck.checked) return;
+  if (PREVIEW) { btn.textContent = "All good! (preview, nothing sent)"; setTimeout(() => (btn.textContent = "Send it over"), 2500); return; }
 
   btn.disabled = true;
   btn.textContent = "Sending…";

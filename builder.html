@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Questionnaire Builder | Raghav Goyal</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=League+Gothic&family=PT+Mono&display=swap" rel="stylesheet" />
+<style>
+  @font-face { font-family: "Neue Haas Grotesk"; src: url("fonts/NeueHaasGrotesk-Roman.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Neue Haas Grotesk"; src: url("fonts/NeueHaasGrotesk-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  :root {
+    --white: #FFFFFF; --pink: #DD7399; --blush: #E5AED1; --mist: #EDEDED; --ink: #000000;
+    --muted: rgba(0,0,0,.55); --faint: rgba(0,0,0,.08);
+    --sans: "Neue Haas Grotesk", "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+    --display: "League Gothic", Impact, sans-serif;
+    --serif: "Instrument Serif", Georgia, serif;
+    --mono: "PT Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--mist); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--pink); color: var(--white); }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, textarea, select { font: inherit; color: inherit; }
+  .mono { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  svg { display: block; }
+
+  /* ---------- Top bar ---------- */
+  .bar { position: sticky; top: 0; z-index: 50; background: var(--ink); color: var(--white); display: flex; align-items: center; gap: 16px; padding: 12px 20px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+  .brand b { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; text-transform: uppercase; letter-spacing: .01em; }
+  .brand b span { color: var(--pink); }
+  .brand .mono { color: rgba(255,255,255,.5); }
+  .bar .group { display: flex; align-items: center; gap: 8px; }
+  .tabpick { position: relative; }
+  .tabpick select { appearance: none; background: #1a1a1a; border: 1px solid #2a2a2a; color: var(--white); border-radius: 999px; padding: 10px 36px 10px 16px; font-size: 14px; font-weight: 500; cursor: pointer; max-width: 260px; }
+  .tabpick::after { content: ""; position: absolute; right: 16px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid #fff; border-bottom: 1.5px solid #fff; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+  .ibtn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #1a1a1a; border: 1px solid #2a2a2a; color: var(--white); transition: background .2s; }
+  .ibtn:hover { background: #2a2a2a; }
+  .ibtn[disabled] { opacity: .35; cursor: default; }
+  .pbtn { border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 500; background: #1a1a1a; border: 1px solid #2a2a2a; color: var(--white); display: inline-flex; align-items: center; gap: 8px; transition: background .2s; white-space: nowrap; }
+  .pbtn:hover { background: #2a2a2a; }
+  .save { background: var(--pink); border-color: var(--pink); }
+  .save:hover { background: #c95f86; }
+  .save[disabled] { background: #1a1a1a; border-color: #2a2a2a; color: rgba(255,255,255,.5); cursor: default; }
+  .status { color: rgba(255,255,255,.55); min-width: 120px; text-align: right; }
+  .status.dirty { color: var(--blush); }
+  .menu { position: relative; }
+  .menu-list { position: absolute; right: 0; top: calc(100% + 8px); background: var(--white); color: var(--ink); border-radius: 16px; padding: 6px; min-width: 230px; box-shadow: 0 12px 40px rgba(0,0,0,.25); display: none; z-index: 60; }
+  .menu.open .menu-list { display: block; }
+  .menu-list button { width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  .menu-list button:hover { background: var(--mist); }
+  .menu-list button.danger { color: #B3261E; }
+  .menu-list hr { border: 0; height: 1px; background: var(--mist); margin: 6px 4px; }
+
+  /* ---------- Layout ---------- */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 24px; padding: 24px; max-width: 1440px; margin: 0 auto; }
+  .editor { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .preview { position: sticky; top: 86px; height: calc(100vh - 110px); display: flex; flex-direction: column; background: var(--white); border-radius: 24px; overflow: hidden; }
+  .preview-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--mist); gap: 8px; }
+  .preview-head .seg { display: flex; background: var(--mist); border-radius: 999px; padding: 3px; }
+  .preview-head .seg button { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .preview-head .seg button.on { background: var(--ink); color: var(--white); }
+  .preview-body { flex: 1; display: flex; justify-content: center; background: var(--mist); overflow: hidden; }
+  .preview iframe { border: 0; width: 100%; height: 100%; background: var(--mist); transition: width .3s; }
+  .preview.phone iframe { width: 390px; border-left: 1px solid var(--faint); border-right: 1px solid var(--faint); }
+  .preview a { color: var(--ink); }
+
+  /* ---------- Cards ---------- */
+  .card { background: var(--white); border-radius: 24px; padding: 28px; }
+  .cover { display: flex; flex-direction: column; gap: 12px; }
+  .cover .mono { color: var(--pink); }
+  .field-label { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .in, .ta { width: 100%; background: var(--mist); border: 1px solid transparent; border-radius: 12px; padding: 12px 14px; font-size: 15px; outline: none; transition: border-color .2s, background .2s; }
+  .ta { resize: vertical; min-height: 64px; line-height: 1.45; }
+  .in:focus, .ta:focus { border-color: var(--pink); background: var(--white); }
+  .in::placeholder, .ta::placeholder { color: rgba(0,0,0,.35); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--mist); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: background .2s, color .2s; }
+  .chip:hover { background: var(--ink); color: var(--white); }
+  .chip svg { width: 14px; height: 14px; }
+
+  .section { padding: 0; overflow: hidden; }
+  .section-head { display: flex; align-items: flex-start; gap: 16px; padding: 24px 28px 20px; border-bottom: 1px solid var(--mist); }
+  .section-num { color: var(--pink); padding-top: 12px; white-space: nowrap; }
+  .section-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .title-in { width: 100%; border: 0; outline: none; background: transparent; font-family: var(--display); font-size: 44px; line-height: 1; text-transform: uppercase; padding: 4px 0; border-bottom: 2px solid transparent; transition: border-color .2s; }
+  .title-in:focus { border-color: var(--pink); }
+  .title-in::placeholder { color: rgba(0,0,0,.2); }
+  .lead-in { width: 100%; border: 0; outline: none; background: transparent; font-family: var(--serif); font-style: italic; font-size: 22px; color: var(--muted); padding: 2px 0; border-bottom: 1px solid transparent; }
+  .lead-in:focus { border-color: var(--pink); }
+  .section-tools { display: flex; gap: 4px; padding-top: 8px; }
+  .tbtn { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); transition: background .2s, color .2s; }
+  .tbtn:hover { background: var(--mist); color: var(--ink); }
+  .tbtn.danger:hover { background: #fbe9e7; color: #B3261E; }
+  .tbtn svg { width: 16px; height: 16px; }
+  .section.collapsed .questions, .section.collapsed .add-q { display: none; }
+  .section.collapsed .section-head { border-bottom: 0; }
+  .qcount { color: var(--muted); }
+
+  .questions { display: flex; flex-direction: column; padding: 8px 16px; min-height: 24px; }
+  .empty { padding: 20px 12px; color: var(--muted); font-size: 14px; }
+  .q { position: relative; display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 4px 10px; padding: 18px 12px; border-radius: 18px; transition: background .2s, box-shadow .2s; }
+  .q:hover { background: #fafafa; }
+  .q + .q { border-top: 1px solid var(--mist); }
+  .q.bad { box-shadow: inset 0 0 0 1.5px var(--pink); background: #fff7fa; }
+  .q.drop-before::before, .q.drop-after::after { content: ""; position: absolute; left: 12px; right: 12px; height: 3px; background: var(--pink); border-radius: 3px; }
+  .q.drop-before::before { top: -2px; } .q.drop-after::after { bottom: -2px; }
+  .q.dragging { opacity: .35; }
+  .grip { grid-row: 1 / span 3; cursor: grab; color: rgba(0,0,0,.25); padding-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .grip:hover { color: var(--ink); }
+  .grip .mono { color: var(--pink); font-size: 10px; }
+  .q-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .q-text { font-size: 17px; font-weight: 500; background: transparent; padding: 10px 12px; }
+  .q-help { font-size: 14px; padding: 8px 12px; background: transparent; color: var(--muted); }
+  .q-text:not(:focus), .q-help:not(:focus) { border-color: transparent; }
+  .q-text:hover:not(:focus), .q-help:hover:not(:focus) { background: var(--mist); }
+  .q-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 2px; }
+  .typesel { position: relative; }
+  .typesel select { appearance: none; background: var(--ink); color: var(--white); border: 0; border-radius: 999px; padding: 9px 34px 9px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .typesel::after { content: ""; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid #fff; border-bottom: 1.5px solid #fff; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; cursor: pointer; user-select: none; padding: 4px 6px; }
+  .toggle input { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: rgba(0,0,0,.15); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+  .toggle input::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .toggle input:checked { background: var(--pink); }
+  .toggle input:checked::after { transform: translateX(16px); }
+  .q-tools { margin-left: auto; display: flex; gap: 2px; }
+  .q-body { padding: 4px 2px 0; display: flex; flex-direction: column; gap: 8px; }
+
+  .opts { display: flex; flex-direction: column; gap: 6px; }
+  .opt { display: flex; align-items: center; gap: 10px; }
+  .opt .mark { width: 18px; height: 18px; flex: none; border: 1.5px solid rgba(0,0,0,.25); border-radius: 50%; }
+  .opt .mark.sq { border-radius: 5px; }
+  .opt .mark.num { border: 0; width: auto; min-width: 18px; font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; }
+  .opt .in { padding: 9px 12px; font-size: 14px; }
+  .opt.other .in { font-style: italic; color: var(--muted); }
+  .opt-actions { display: flex; gap: 6px; flex-wrap: wrap; padding-left: 28px; }
+  .link { font-size: 13px; font-weight: 500; color: var(--pink); padding: 4px 0; }
+  .link:hover { text-decoration: underline; }
+  .scale-cfg { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .mini-sel { appearance: none; background: var(--mist); border: 1px solid transparent; border-radius: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+  .scale-demo { display: flex; gap: 6px; flex-wrap: wrap; }
+  .scale-demo span { width: 30px; height: 30px; border-radius: 50%; background: var(--mist); display: grid; place-items: center; font-size: 12px; font-weight: 500; }
+  .hint { font-size: 13px; color: var(--muted); }
+
+  .add-q { padding: 16px 28px 24px; border-top: 1px dashed var(--mist); display: flex; flex-direction: column; gap: 10px; }
+  .add-q .mono { color: var(--muted); }
+  .add-section { display: flex; gap: 10px; flex-wrap: wrap; }
+  .big-add { flex: 1; min-width: 220px; border: 2px dashed rgba(0,0,0,.15); border-radius: 24px; padding: 22px; font-weight: 500; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; transition: border-color .2s, background .2s; }
+  .big-add:hover { border-color: var(--pink); background: rgba(221,115,153,.06); }
+  .big-add svg { width: 18px; height: 18px; }
+
+  /* ---------- Modals ---------- */
+  .modal-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+  .modal-wrap.open { display: flex; }
+  .modal { background: var(--white); border-radius: 24px; padding: 32px; width: 100%; max-width: 480px; max-height: 90vh; overflow: auto; display: flex; flex-direction: column; gap: 16px; }
+  .modal.wide { max-width: 860px; }
+  .modal h3 { font-family: var(--display); font-weight: 400; font-size: 44px; line-height: .95; text-transform: uppercase; }
+  .modal p { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .modal .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+  .btn { border-radius: 999px; padding: 12px 22px; font-weight: 500; font-size: 15px; background: var(--mist); }
+  .btn.primary { background: var(--ink); color: var(--white); }
+  .btn.primary:hover { background: var(--pink); }
+  .btn.danger { background: #B3261E; color: var(--white); }
+  .radio-list { display: flex; flex-direction: column; gap: 8px; }
+  .radio-list label { display: flex; gap: 10px; align-items: center; background: var(--mist); border-radius: 14px; padding: 12px 14px; cursor: pointer; font-size: 15px; }
+  .radio-list label:has(input:checked) { background: var(--ink); color: var(--white); }
+  .radio-list input { accent-color: var(--pink); }
+  .err-msg { color: #B3261E; font-size: 14px; min-height: 0; }
+  .err-msg:empty { display: none; }
+  .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .tpl { text-align: left; background: var(--mist); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 6px; transition: background .2s, color .2s, transform .2s; }
+  .tpl:hover { background: var(--ink); color: var(--white); transform: translateY(-2px); }
+  .tpl b { font-family: var(--display); font-weight: 400; font-size: 28px; line-height: 1; text-transform: uppercase; }
+  .tpl i { font-family: var(--serif); font-size: 17px; opacity: .7; }
+  .tpl .mono { color: var(--pink); }
+  .linkbox { display: flex; gap: 8px; }
+  .linkbox .in { font-family: var(--mono); font-size: 12px; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--ink); color: var(--white); padding: 14px 22px; border-radius: 999px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity .25s, transform .25s; z-index: 200; pointer-events: none; max-width: calc(100vw - 40px); text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.bad { background: #B3261E; }
+
+  .notice { background: var(--ink); color: var(--white); border-radius: 24px; padding: 22px 28px; display: flex; flex-direction: column; gap: 6px; }
+  .notice b { font-family: var(--display); font-weight: 400; font-size: 28px; text-transform: uppercase; color: var(--blush); }
+  .notice p { color: rgba(255,255,255,.75); font-size: 14px; line-height: 1.5; }
+  .loading { padding: 60px; text-align: center; color: var(--muted); }
+
+  .fab { display: none; }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; padding: 16px; }
+    .preview { position: fixed; inset: 0; top: 0; height: 100vh; border-radius: 0; z-index: 80; display: none; }
+    body.show-preview .preview { display: flex; }
+    .fab { display: flex; position: fixed; right: 16px; bottom: 16px; z-index: 70; background: var(--ink); color: var(--white); border-radius: 999px; padding: 14px 20px; font-weight: 500; gap: 8px; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+    .close-preview { display: inline-flex !important; }
+  }
+  .close-preview { display: none !important; }
+  @media (max-width: 700px) {
+    .bar { padding: 10px 12px; gap: 10px; }
+    .bar .group { width: 100%; }
+    .tabpick { flex: 1; min-width: 0; }
+    .tabpick select { max-width: none; width: 100%; }
+    .bar .group:last-child .save { margin-left: auto; }
+    .brand b { font-size: 26px; }
+    .section-titles { order: 3; flex-basis: 100%; }
+    .section-tools { margin-left: auto; padding-top: 4px; }
+    .section-num { padding-top: 10px; }
+    .brand .mono, .status { display: none; }
+    .card { padding: 20px; border-radius: 20px; }
+    .section-head { padding: 18px 18px 14px; flex-wrap: wrap; }
+    .title-in { font-size: 34px; }
+    .lead-in { font-size: 18px; }
+    .questions { padding: 4px 6px; }
+    .q { padding: 14px 6px; grid-template-columns: 22px minmax(0,1fr); }
+    .q-tools { margin-left: 0; }
+    .add-q { padding: 14px 18px 20px; }
+    .modal { padding: 24px; }
+    .modal h3 { font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand"><b>Questionnaire <span>Builder</span></b><span class="mono">Raghav Goyal ● Studio tools</span></div>
+  <div class="group">
+    <div class="tabpick"><select id="tabSel" aria-label="Questionnaire"></select></div>
+    <button class="pbtn" data-act="newTab" title="New questionnaire"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>New</button>
+    <div class="menu" id="moreMenu">
+      <button class="ibtn" data-act="toggleMenu" title="More"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div class="menu-list">
+        <button data-act="clientLink">🔗 Get client link</button>
+        <button data-act="openLive">↗ Open live form</button>
+        <hr />
+        <button data-act="dupTab">⧉ Duplicate this questionnaire</button>
+        <button data-act="renameTab">✎ Rename</button>
+        <button data-act="makeDefault">★ Make default (link with no ?client)</button>
+        <hr />
+        <button data-act="openSheet">▦ Open the Google Sheet</button>
+        <button data-act="changePw">🔑 Change password</button>
+        <button data-act="logout">⎋ Log out on this device</button>
+        <hr />
+        <button data-act="deleteTab" class="danger">🗑 Delete this questionnaire</button>
+      </div>
+    </div>
+  </div>
+  <div class="group">
+    <button class="ibtn" data-act="undo" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="ibtn" data-act="redo" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <span class="status mono" id="status">Loading…</span>
+    <button class="pbtn save" data-act="save" id="saveBtn" disabled>Save</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="editor" id="editor"><div class="loading mono">Loading your questionnaires…</div></section>
+  <aside class="preview" id="preview">
+    <div class="preview-head">
+      <span class="mono">Live preview</span>
+      <div class="seg"><button data-act="pvDesktop" class="on" id="pvD">Desktop</button><button data-act="pvPhone" id="pvP">Phone</button></div>
+      <button class="pbtn close-preview" data-act="closePreview" style="background:var(--ink)">Back to editing</button>
+    </div>
+    <div class="preview-body"><iframe id="pv" title="Live preview"></iframe></div>
+  </aside>
+</main>
+<button class="fab" data-act="openPreview">👁 Preview</button>
+
+<div class="modal-wrap" id="modalWrap"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   SETTINGS
+   ============================================================ */
+// Web app URL of the Apps Script attached to the Google Sheet (Deploy > Web app)
+const SCRIPT_URL = "";
+const SHEET_ID = "1nF_TmCeHYmVpoIjQx9jcbstUJNwkKVl5_O0bGKTnVF4";
+const SITE_URL = new URL("./", location.href).href;
+
+/* ============================================================
+   FIELD TYPES
+   ============================================================ */
+const TYPES = [
+  { k: "short", label: "Short answer", canon: "short answer", alias: ["short", "short answer", "text"], icon: "—" },
+  { k: "long", label: "Paragraph", canon: "paragraph", alias: ["long", "long answer", "paragraph", "textarea"], icon: "¶" },
+  { k: "choice", label: "Multiple choice", canon: "multiple choice", alias: ["multiple choice", "choice", "radio", "single choice"], icon: "◉" },
+  { k: "checkboxes", label: "Checkboxes", canon: "checkboxes", alias: ["checkboxes", "checkbox", "multi", "multi select", "multiple select"], icon: "☑" },
+  { k: "dropdown", label: "Dropdown", canon: "dropdown", alias: ["dropdown", "select"], icon: "▾" },
+  { k: "scale", label: "Linear scale", canon: "linear scale", alias: ["scale", "linear scale", "rating"], icon: "⋯" },
+  { k: "email", label: "Email", canon: "email", alias: ["email"], icon: "@" },
+  { k: "phone", label: "Phone", canon: "phone", alias: ["phone", "tel", "phone number"], icon: "☏" },
+  { k: "number", label: "Number", canon: "number", alias: ["number"], icon: "#" },
+  { k: "link", label: "Link", canon: "link", alias: ["link", "url", "website"], icon: "↗" },
+  { k: "date", label: "Date", canon: "date", alias: ["date"], icon: "▦" },
+  { k: "time", label: "Time", canon: "time", alias: ["time"], icon: "◷" },
+];
+const T = Object.fromEntries(TYPES.map((t) => [t.k, t]));
+const HEADERS = ["type", "text", "help", "required", "options", "placeholder"];
+const kindOf = (s) => (TYPES.find((t) => t.alias.includes(s)) || T.short).k;
+const isOther = (o) => /^other\b/i.test(o);
+const hasOptions = (k) => ["choice", "checkboxes", "dropdown"].includes(k);
+const hasPlaceholder = (k) => ["short", "long", "email", "phone", "number", "link"].includes(k);
+
+/* ============================================================
+   SECTION TEMPLATES
+   ============================================================ */
+const q = (kind, text, extra = {}) => ({ kind, q: text, help: "", req: false, options: [], ph: "", min: 1, max: 5, lo: "", hi: "", ...extra });
+const TEMPLATES = [
+  { title: "Packaging design", lead: "Boxes, pouches, labels and everything they need to say.", qs: [
+    q("short", "Which products need packaging?", { req: true }),
+    q("checkboxes", "What kind of packaging is it?", { req: true, options: ["Box", "Pouch", "Bottle or jar", "Labels and stickers", "Bags", "Tins", "Other"] }),
+    q("number", "How many SKUs or variants?", { help: "Flavours, sizes, colourways…" }),
+    q("long", "Do you have sizes or dielines already?", { help: "Share dimensions, or tell me if you need help with structure." }),
+    q("choice", "Where will it mostly be sold?", { req: true, options: ["Supermarket shelves", "Online / D2C", "Cafés and restaurants", "Boutique stores", "Other"] }),
+    q("long", "What has to appear on the pack?", { help: "Ingredients, nutrition table, barcode, certifications, legal text…" }),
+    q("choice", "Do you have a printer or manufacturer?", { options: ["Yes", "Not yet", "I need recommendations"] }),
+    q("checkboxes", "Any finishes you love?", { options: ["Matte", "Gloss", "Foil", "Embossing", "Spot UV", "Kraft / natural", "Not sure yet"] }),
+    q("scale", "How important is sustainable packaging?", { min: 1, max: 5, lo: "Not a priority", hi: "Non-negotiable" }),
+    q("long", "Packaging you love (links or brands)", { ph: "Paste links here" }),
+  ]},
+  { title: "Social media", lead: "Where your brand shows up, and how often.", qs: [
+    q("checkboxes", "Which platforms are you on, or want to be?", { req: true, options: ["Instagram", "LinkedIn", "X", "TikTok", "YouTube", "Facebook", "Other"] }),
+    q("link", "Your main profile link"),
+    q("dropdown", "How often do you want to post?", { options: ["A few times a month", "1 to 2 times a week", "3 to 5 times a week", "Daily"] }),
+    q("checkboxes", "What kind of content?", { options: ["Product shots", "Reels / short video", "Carousels", "Memes", "Behind the scenes", "UGC", "Other"] }),
+    q("long", "Accounts you admire, and why"),
+    q("long", "What should social do for the brand?", { help: "Sales, community, awareness, hiring…" }),
+  ]},
+  { title: "Website", lead: "The home your brand lives in online.", qs: [
+    q("choice", "Do you have a website already?", { req: true, options: ["Yes, it works fine", "Yes, but it needs a redo", "No"] }),
+    q("link", "Current website"),
+    q("checkboxes", "Which pages do you need?", { options: ["Home", "About", "Shop", "Menu", "Services", "Blog", "Contact", "Other"] }),
+    q("dropdown", "Any platform preference?", { options: ["Framer", "Webflow", "Shopify", "WordPress", "No preference"] }),
+    q("long", "Features you need", { help: "Bookings, payments, forms, multiple languages…" }),
+    q("long", "Websites you like the feel of", { ph: "Paste links here" }),
+  ]},
+  { title: "Mascot", lead: "A character people remember.", qs: [
+    q("choice", "What should the mascot be?", { options: ["An animal", "A character or person", "An object", "An abstract creature", "Open to ideas"] }),
+    q("checkboxes", "Its personality", { options: ["Playful", "Cheeky", "Wise", "Cute", "Bold", "Calm", "Other"] }),
+    q("checkboxes", "Where will it live?", { options: ["Packaging", "Social", "Website", "Merch", "Stickers", "Signage"] }),
+    q("long", "Mascots you love (any brand)"),
+  ]},
+  { title: "Naming", lead: "What to call the thing.", qs: [
+    q("choice", "Do you need a new name?", { req: true, options: ["Yes, from scratch", "Maybe, I’m open to it", "No, keeping the name"] }),
+    q("long", "Words, feelings or ideas the name should carry"),
+    q("long", "Names or words to avoid"),
+    q("checkboxes", "Which markets or languages should it work in?", { options: ["English", "Hindi", "Italian", "Spanish", "Global", "Other"] }),
+    q("choice", "Does the .com domain need to be free?", { options: ["Must have", "Nice to have", "Doesn’t matter"] }),
+  ]},
+  { title: "Timeline & budget", lead: "The practical bits.", qs: [
+    q("date", "When do you need it by?"),
+    q("choice", "Is that date fixed?", { options: ["Hard deadline", "Flexible"] }),
+    q("dropdown", "What budget do you have in mind?", { req: true, options: ["Under $500", "$500 to $1,000", "$1,000 to $2,500", "$2,500 to $5,000", "$5,000+", "Not sure yet"] }),
+    q("choice", "Who signs off on the work?", { options: ["Just me", "Me and a partner", "A team"] }),
+    q("dropdown", "How did you find me?", { options: ["Instagram", "Referral", "Contra", "Google", "Other"] }),
+  ]},
+  { title: "Contact details", lead: "Just so I know who I’m talking to.", qs: [
+    q("short", "Full name", { req: true }),
+    q("short", "Brand name", { req: true }),
+    q("email", "Email", { req: true }),
+    q("phone", "Phone / WhatsApp"),
+  ]},
+];
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const slug = (s) => String(s || "").toLowerCase().trim().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+const ICON = {
+  grip: '<svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>',
+  fold: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 16h16"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg>',
+};
+
+function toast(msg, bad = false) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.toggle("bad", bad);
+  t.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let tabs = [];
+let current = null;
+let model = null;
+let savedSnapshot = "";
+let undoStack = [], redoStack = [];
+let password = localStorage.getItem("cq-admin") || "";
+const connected = !!SCRIPT_URL;
+
+/* ---------- Sheet rows <-> builder model ---------- */
+function rowsToModel(rows) {
+  const head = (rows[0] || []).map((h) => String(h).trim().toLowerCase());
+  const col = (r, k) => String(r[head.indexOf(k)] ?? "").trim();
+  const m = { intro: "", sections: [] };
+  for (const r of rows.slice(1)) {
+    const type = col(r, "type").toLowerCase().replace(/\s+/g, " ");
+    const text = col(r, "text");
+    if (!type) continue;
+    if (type === "intro") { m.intro = text; continue; }
+    if (type === "section") { m.sections.push({ title: text, lead: col(r, "help"), qs: [], collapsed: false }); continue; }
+    if (!m.sections.length) m.sections.push({ title: "Questions", lead: "", qs: [], collapsed: false });
+    const kind = kindOf(type);
+    const item = q(kind, text, {
+      help: col(r, "help"),
+      req: /^(y|yes|true|1|required)$/i.test(col(r, "required")),
+      options: col(r, "options").split("|").map((s) => s.trim()).filter(Boolean),
+      ph: col(r, "placeholder"),
+    });
+    if (kind === "scale") {
+      const nums = (col(r, "options").match(/\d+/g) || ["1", "5"]).map(Number);
+      item.min = Math.min(nums[0], nums.at(-1)); item.max = Math.max(nums[0], nums.at(-1));
+      const [lo, hi] = col(r, "placeholder").split("|").map((s) => s.trim());
+      item.lo = lo || ""; item.hi = hi || ""; item.options = []; item.ph = "";
+    }
+    m.sections.at(-1).qs.push(item);
+  }
+  return m;
+}
+
+function modelToRows(m) {
+  const rows = [];
+  if (m.intro.trim()) rows.push({ type: "intro", text: m.intro.trim() });
+  for (const s of m.sections) {
+    rows.push({ type: "section", text: s.title.trim() || "Untitled section", help: s.lead.trim() });
+    for (const it of s.qs) {
+      const row = { type: T[it.kind].canon, text: it.q.trim(), help: it.help.trim(), required: it.req ? "yes" : "no", options: "", placeholder: "" };
+      if (hasOptions(it.kind)) row.options = it.options.map((o) => o.trim()).filter(Boolean).join(" | ");
+      if (it.kind === "dropdown" || hasPlaceholder(it.kind)) row.placeholder = it.ph.trim();
+      if (it.kind === "scale") {
+        row.options = `${it.min}-${it.max}`;
+        row.placeholder = it.lo.trim() || it.hi.trim() ? `${it.lo.trim()} | ${it.hi.trim()}` : "";
+      }
+      rows.push(row);
+    }
+  }
+  return rows;
+}
+const snapshot = () => JSON.stringify(modelToRows(model));
+
+/* ============================================================
+   API
+   ============================================================ */
+async function apiGet(params) {
+  const res = await fetch(`${SCRIPT_URL}?${new URLSearchParams(params)}`, { cache: "no-store" });
+  return res.json();
+}
+async function apiPost(body) {
+  const res = await fetch(SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ ...body, password }),
+  });
+  const json = await res.json();
+  if (json.badPassword) {
+    password = ""; localStorage.removeItem("cq-admin");
+    await askPassword("That password didn’t work. Try again.");
+    return apiPost(body);
+  }
+  return json;
+}
+async function readViaSheet(tab) {
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1${tab ? `&sheet=${encodeURIComponent(tab)}` : ""}&_=${Date.now()}`;
+  const text = await (await fetch(url, { cache: "no-store" })).text();
+  return parseCSV(text);
+}
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", qd = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (qd) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') qd = false; else cell += c; }
+    else if (c === '"') qd = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+function openModal(html, wide = false) {
+  const m = $("#modal");
+  m.className = "modal" + (wide ? " wide" : "");
+  m.innerHTML = html;
+  $("#modalWrap").classList.add("open");
+  setTimeout(() => m.querySelector("input:not([type=radio]), .btn.primary")?.focus(), 30);
+  return m;
+}
+function closeModal() { $("#modalWrap").classList.remove("open"); }
+$("#modalWrap").addEventListener("mousedown", (e) => { if (e.target.id === "modalWrap" && !$("#modal").dataset.locked) closeModal(); });
+
+function ask({ title, text = "", fields = [], ok = "OK", danger = false, cancel = true, locked = false }) {
+  return new Promise((resolve) => {
+    const m = openModal(`
+      <h3>${title}</h3>${text ? `<p>${text}</p>` : ""}
+      ${fields.map((f) => f.type === "radio"
+        ? `<div class="radio-list">${f.options.map((o, i) => `<label><input type="radio" name="${f.name}" value="${esc(o.value)}" ${i === 0 ? "checked" : ""}/> ${esc(o.label)}</label>`).join("")}</div>`
+        : `<label class="field-label">${esc(f.label)}</label><input class="in" name="${f.name}" type="${f.type || "text"}" value="${esc(f.value || "")}" placeholder="${esc(f.ph || "")}" />${f.note ? `<span class="hint" data-note="${f.name}">${f.note}</span>` : ""}`).join("")}
+      <p class="err-msg"></p>
+      <div class="actions">${cancel ? `<button class="btn" data-m="cancel">Cancel</button>` : ""}<button class="btn ${danger ? "danger" : "primary"}" data-m="ok">${ok}</button></div>`);
+    m.dataset.locked = locked ? "1" : "";
+    const done = (val) => { closeModal(); resolve(val); };
+    m.onclick = (e) => {
+      const b = e.target.closest("[data-m]"); if (!b) return;
+      if (b.dataset.m === "cancel") return done(null);
+      const out = {}; m.querySelectorAll("input").forEach((i) => { if (i.type !== "radio" || i.checked) out[i.name] = i.value; });
+      resolve.validate = null; done(out);
+    };
+    m.onkeydown = (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") m.querySelector('[data-m="ok"]').click(); if (e.key === "Escape" && cancel) done(null); };
+    m.oninput = (e) => { const note = m.querySelector(`[data-note="${e.target.name}"]`); if (note && e.target.dataset.slug !== undefined) note.textContent = `Link: …/?client=${slug(e.target.value) || "…"}`; };
+    fields.forEach((f) => { if (f.slug) m.querySelector(`[name="${f.name}"]`).dataset.slug = ""; });
+  });
+}
+
+async function askPassword(msg) {
+  while (true) {
+    const r = await ask({ title: "Builder login", text: msg || "Enter your builder password to edit questionnaires.", fields: [{ name: "pw", label: "Password", type: "password" }], ok: "Log in", cancel: false, locked: true });
+    password = r.pw;
+    const check = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "check", password }) }).then((x) => x.json());
+    if (check.ok) { localStorage.setItem("cq-admin", password); return; }
+    msg = "That password didn’t work. Try again.";
+  }
+}
+
+async function setupPassword() {
+  let msg = "First time here. Pick a password for the builder. Anyone with it can edit your questionnaires, so keep it to yourself.";
+  while (true) {
+    const r = await ask({ title: "Pick a password", text: msg, fields: [{ name: "a", label: "Password (6+ characters)", type: "password" }, { name: "b", label: "Type it again", type: "password" }], ok: "Set password", cancel: false, locked: true });
+    if (r.a !== r.b) { msg = "Those didn’t match. Try again."; continue; }
+    const res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "setPassword", newPassword: r.a }) }).then((x) => x.json());
+    if (res.ok) { password = r.a; localStorage.setItem("cq-admin", password); toast("Password set. You’re in."); return; }
+    msg = res.error;
+  }
+}
+
+/* ============================================================
+   LOADING
+   ============================================================ */
+async function boot() {
+  if (!connected) {
+    const rows = await readViaSheet("");
+    tabs = ["(read only)"]; current = tabs[0];
+    loadModel(rowsToModel(rows));
+    renderTabs();
+    return;
+  }
+  const list = await apiGet({ action: "list" });
+  if (!list.hasPassword) await setupPassword();
+  else if (!password) await askPassword();
+  tabs = list.tabs;
+  const want = new URLSearchParams(location.search).get("tab");
+  await openTab(tabs.includes(want) ? want : tabs[0]);
+}
+
+async function refreshTabs() {
+  const list = await apiGet({ action: "list" });
+  tabs = list.tabs;
+}
+
+async function openTab(name) {
+  setStatus("Loading…");
+  $("#editor").innerHTML = `<div class="loading mono">Loading ${esc(name)}…</div>`;
+  const res = await apiGet({ action: "get", tab: name });
+  if (!res.ok) { toast(res.error, true); return; }
+  current = name;
+  history.replaceState(null, "", `?tab=${encodeURIComponent(name)}`);
+  loadModel(rowsToModel(res.rows));
+  renderTabs();
+}
+
+function loadModel(m) {
+  model = m;
+  savedSnapshot = snapshot();
+  undoStack = []; redoStack = [];
+  render();
+  updateStatus();
+}
+
+function renderTabs() {
+  $("#tabSel").innerHTML = tabs.map((t, i) => `<option value="${esc(t)}" ${t === current ? "selected" : ""}>${esc(t)}${i === 0 && connected ? "  ★ default" : ""}</option>`).join("");
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render() {
+  const notice = connected ? "" : `<div class="notice"><b>Read-only mode</b><p>The builder isn’t connected to your Sheet yet, so you can look around but saving is off.</p></div>`;
+  $("#editor").innerHTML = `
+    ${notice}
+    <div class="card cover">
+      <span class="mono">Cover line</span>
+      <textarea class="ta" data-bind="intro" rows="2" placeholder="Good to have you here. This helps me understand your brand properly before a single pixel gets pushed.">${esc(model.intro)}</textarea>
+      <div class="chips"><span class="hint" style="align-self:center">Insert:</span><button class="chip" data-act="insertTag" data-tag="{name}">{name}</button><button class="chip" data-act="insertTag" data-tag="{brand}">{brand}</button><span class="hint" style="align-self:center">filled in from the client’s link</span></div>
+    </div>
+    ${model.sections.map(sectionHTML).join("")}
+    <div class="add-section">
+      <button class="big-add" data-act="addSection">${ICON.plus} Add a section</button>
+      <button class="big-add" data-act="templates">${ICON.spark} Add from templates</button>
+    </div>`;
+  autosize();
+  updateHistoryButtons();
+  schedulePreview(0);
+}
+
+function sectionHTML(s, si) {
+  const last = model.sections.length - 1;
+  return `
+  <div class="card section ${s.collapsed ? "collapsed" : ""}" data-si="${si}">
+    <div class="section-head">
+      <span class="mono section-num">${pad(si)} / ${pad(last)}</span>
+      <div class="section-titles">
+        <input class="title-in" data-bind="sections.${si}.title" value="${esc(s.title)}" placeholder="Section title" />
+        <input class="lead-in" data-bind="sections.${si}.lead" value="${esc(s.lead)}" placeholder="A little line under the title (optional)" />
+        ${s.collapsed ? `<span class="mono qcount">${s.qs.length} question${s.qs.length === 1 ? "" : "s"}</span>` : ""}
+      </div>
+      <div class="section-tools">
+        <button class="tbtn" data-act="foldSection" title="${s.collapsed ? "Expand" : "Collapse"}">${ICON.fold}</button>
+        <button class="tbtn" data-act="secUp" title="Move section up" ${si === 0 ? "disabled" : ""}>${ICON.up}</button>
+        <button class="tbtn" data-act="secDown" title="Move section down" ${si === last ? "disabled" : ""}>${ICON.down}</button>
+        <button class="tbtn" data-act="dupSection" title="Duplicate section">${ICON.copy}</button>
+        <button class="tbtn danger" data-act="delSection" title="Delete section">${ICON.trash}</button>
+      </div>
+    </div>
+    <div class="questions" data-si="${si}">
+      ${s.qs.length ? s.qs.map((it, qi) => questionHTML(it, si, qi)).join("") : `<div class="empty">No questions yet. Add one below, or drag one in from another section.</div>`}
+    </div>
+    <div class="add-q">
+      <span class="mono">Add a question</span>
+      <div class="chips">${TYPES.map((t) => `<button class="chip" data-act="addQ" data-kind="${t.k}"><b style="width:14px;text-align:center">${t.icon}</b>${t.label}</button>`).join("")}</div>
+    </div>
+  </div>`;
+}
+
+function questionHTML(it, si, qi) {
+  const p = `sections.${si}.qs.${qi}`;
+  const n = model.sections[si].qs.length;
+  return `
+  <div class="q" data-si="${si}" data-qi="${qi}">
+    <div class="grip" draggable="true" title="Drag to move">${ICON.grip}<span class="mono">${qi + 1}</span></div>
+    <div class="q-main">
+      <input class="in q-text" data-bind="${p}.q" value="${esc(it.q)}" placeholder="Type the question" />
+      <input class="in q-help" data-bind="${p}.help" value="${esc(it.help)}" placeholder="Hint under the question (optional)" />
+      <div class="q-row">
+        <div class="typesel"><select data-bind="${p}.kind" data-structural aria-label="Question type">${TYPES.map((t) => `<option value="${t.k}" ${t.k === it.kind ? "selected" : ""}>${t.icon}  ${t.label}</option>`).join("")}</select></div>
+        <label class="toggle"><input type="checkbox" data-bind="${p}.req" ${it.req ? "checked" : ""}/> Required</label>
+        <div class="q-tools">
+          <button class="tbtn" data-act="dupQ" title="Duplicate">${ICON.copy}</button>
+          <button class="tbtn" data-act="qUp" title="Move up" ${si === 0 && qi === 0 ? "disabled" : ""}>${ICON.up}</button>
+          <button class="tbtn" data-act="qDown" title="Move down" ${si === model.sections.length - 1 && qi === n - 1 ? "disabled" : ""}>${ICON.down}</button>
+          <button class="tbtn danger" data-act="delQ" title="Delete">${ICON.trash}</button>
+        </div>
+      </div>
+      <div class="q-body">${bodyHTML(it, p)}</div>
+    </div>
+  </div>`;
+}
+
+function bodyHTML(it, p) {
+  if (hasOptions(it.kind)) {
+    const mark = it.kind === "choice" ? "mark" : it.kind === "checkboxes" ? "mark sq" : "mark num";
+    const opts = it.options.map((o, oi) => `
+      <div class="opt ${isOther(o) ? "other" : ""}">
+        <span class="${mark}">${it.kind === "dropdown" ? oi + 1 + "." : ""}</span>
+        <input class="in" data-bind="${p}.options.${oi}" value="${esc(o)}" placeholder="Option ${oi + 1}" ${isOther(o) ? 'title="Clients get a box to type their own answer"' : ""}/>
+        <button class="tbtn" data-act="delOpt" data-oi="${oi}" title="Remove option">${ICON.x}</button>
+      </div>`).join("");
+    return `
+      <div class="opts">${opts}</div>
+      <div class="opt-actions">
+        <button class="link" data-act="addOpt">+ Add option</button>
+        ${it.options.some(isOther) ? "" : `<button class="link" data-act="addOther">+ Add “Other” (with a text box)</button>`}
+      </div>
+      ${it.kind === "dropdown" ? `<input class="in" data-bind="${p}.ph" value="${esc(it.ph)}" placeholder="Menu’s empty label (default: Choose one)" />` : ""}
+      ${it.kind === "checkboxes" ? `<span class="hint">Clients can pick as many as they like.</span>` : ""}`;
+  }
+  if (it.kind === "scale") {
+    const opts = (from, to, val) => Array.from({ length: to - from + 1 }, (_, i) => from + i).map((n) => `<option ${n === val ? "selected" : ""}>${n}</option>`).join("");
+    const demo = Array.from({ length: Math.max(0, it.max - it.min + 1) }, (_, i) => `<span>${it.min + i}</span>`).join("");
+    return `
+      <div class="scale-cfg">
+        <select class="mini-sel" data-bind="${p}.min" data-num data-structural>${opts(0, 1, it.min)}</select>
+        <span class="hint">to</span>
+        <select class="mini-sel" data-bind="${p}.max" data-num data-structural>${opts(2, 10, it.max)}</select>
+      </div>
+      <div class="scale-cfg">
+        <input class="in" style="flex:1;min-width:140px" data-bind="${p}.lo" value="${esc(it.lo)}" placeholder="Label for ${it.min} (optional)" />
+        <input class="in" style="flex:1;min-width:140px" data-bind="${p}.hi" value="${esc(it.hi)}" placeholder="Label for ${it.max} (optional)" />
+      </div>
+      <div class="scale-demo">${demo}</div>`;
+  }
+  if (it.kind === "date") return `<span class="hint">Clients get a date picker.</span>`;
+  if (it.kind === "time") return `<span class="hint">Clients get a time picker.</span>`;
+  const notes = { email: "Checks it’s a real email address.", link: "Checks it’s a full link starting with https://", phone: "Opens the number keypad on phones.", number: "Only takes numbers." };
+  return `<input class="in" data-bind="${p}.ph" value="${esc(it.ph)}" placeholder="Placeholder: the grey text inside the box (optional)" />${notes[it.kind] ? `<span class="hint">${notes[it.kind]}</span>` : ""}`;
+}
+
+function autosize() {
+  document.querySelectorAll(".ta").forEach((t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
+}
+
+/* ============================================================
+   EDITING
+   ============================================================ */
+function getPath(path) { return path.split(".").reduce((o, k) => o?.[k], model); }
+function setPath(path, value) {
+  const parts = path.split(".");
+  const key = parts.pop();
+  const obj = parts.reduce((o, k) => o[k], model);
+  obj[key] = value;
+}
+
+function commit(structural = true) {
+  if (structural) { pushUndo(); render(); }
+  updateStatus();
+  schedulePreview();
+}
+
+let typingTimer = null, typingSnap = null;
+function pushUndo(snap) {
+  undoStack.push(snap || lastState);
+  if (undoStack.length > 100) undoStack.shift();
+  redoStack = [];
+  lastState = JSON.stringify(model);
+  updateHistoryButtons();
+}
+let lastState = "";
+
+$("#editor").addEventListener("focusin", () => { if (!lastState) lastState = JSON.stringify(model); });
+
+$("#editor").addEventListener("input", (e) => {
+  const el = e.target;
+  if (!el.dataset.bind || el.dataset.structural !== undefined || el.type === "checkbox") return;
+  if (!typingSnap) typingSnap = lastState || JSON.stringify(model);
+  setPath(el.dataset.bind, el.value);
+  if (el.classList.contains("ta")) autosize();
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => { pushUndo(typingSnap); typingSnap = null; }, 700);
+  // Other option styling, live
+  if (el.closest(".opt")) el.closest(".opt").classList.toggle("other", isOther(el.value));
+  el.closest(".q")?.classList.remove("bad");
+  updateStatus();
+  schedulePreview();
+});
+
+$("#editor").addEventListener("change", (e) => {
+  const el = e.target;
+  if (!el.dataset.bind) return;
+  if (el.type === "checkbox") { lastState = lastState || JSON.stringify(model); const snap = JSON.stringify(model); setPath(el.dataset.bind, el.checked); pushUndo(snap); updateStatus(); schedulePreview(); return; }
+  if (el.dataset.structural !== undefined) {
+    const snap = JSON.stringify(model);
+    let v = el.dataset.num !== undefined ? Number(el.value) : el.value;
+    setPath(el.dataset.bind, v);
+    if (el.dataset.bind.endsWith(".kind")) {
+      const it = getPath(el.dataset.bind.replace(/\.kind$/, ""));
+      if (hasOptions(v) && !it.options.length) it.options = ["Option 1", "Option 2"];
+      if (v === "scale") { it.min = it.min ?? 1; it.max = it.max || 5; }
+    }
+    undoStack.push(snap); redoStack = []; lastState = JSON.stringify(model);
+    render(); updateStatus();
+  }
+});
+
+/* ---------- Click actions ---------- */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b) { $("#moreMenu").classList.remove("open"); return; }
+  const act = b.dataset.act;
+  const sEl = b.closest("[data-si]");
+  const si = sEl ? Number(sEl.dataset.si) : null;
+  const qEl = b.closest(".q");
+  const qi = qEl ? Number(qEl.dataset.qi) : null;
+  if (act !== "toggleMenu") $("#moreMenu").classList.remove("open");
+  const snap = JSON.stringify(model);
+  const changed = () => { undoStack.push(snap); redoStack = []; lastState = JSON.stringify(model); render(); updateStatus(); };
+  const S = model.sections;
+
+  switch (act) {
+    case "toggleMenu": $("#moreMenu").classList.toggle("open"); return;
+    case "insertTag": { const ta = $('[data-bind="intro"]'); const pos = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, pos) + b.dataset.tag + ta.value.slice(ta.selectionEnd ?? pos); model.intro = ta.value; pushUndo(snap); updateStatus(); schedulePreview(); ta.focus(); return; }
+    case "addSection": S.push({ title: "", lead: "", qs: [], collapsed: false }); changed(); focusLast(".title-in"); return;
+    case "templates": return pickTemplate();
+    case "foldSection": S[si].collapsed = !S[si].collapsed; render(); return;
+    case "secUp": if (si > 0) { [S[si - 1], S[si]] = [S[si], S[si - 1]]; changed(); } return;
+    case "secDown": if (si < S.length - 1) { [S[si + 1], S[si]] = [S[si], S[si + 1]]; changed(); } return;
+    case "dupSection": S.splice(si + 1, 0, { ...clone(S[si]), title: S[si].title ? S[si].title + " (copy)" : "" }); changed(); return;
+    case "delSection": {
+      const n = S[si].qs.length;
+      if (n && !(await ask({ title: "Delete section?", text: `“${esc(S[si].title || "Untitled")}” and its ${n} question${n === 1 ? "" : "s"} will go. You can undo this until you leave the page.`, ok: "Delete", danger: true }))) return;
+      S.splice(si, 1); changed(); toast("Section deleted. Ctrl+Z brings it back."); return;
+    }
+    case "addQ": { S[si].qs.push(q(b.dataset.kind, "", hasOptions(b.dataset.kind) ? { options: ["Option 1", "Option 2"] } : {})); S[si].collapsed = false; changed(); focusQ(si, S[si].qs.length - 1); return; }
+    case "dupQ": S[si].qs.splice(qi + 1, 0, clone(S[si].qs[qi])); changed(); return;
+    case "delQ": S[si].qs.splice(qi, 1); changed(); toast("Question deleted. Ctrl+Z brings it back."); return;
+    case "qUp": moveQ(si, qi, -1); changed(); return;
+    case "qDown": moveQ(si, qi, 1); changed(); return;
+    case "addOpt": { const it = S[si].qs[qi]; const oi = it.options.findIndex(isOther); it.options.splice(oi === -1 ? it.options.length : oi, 0, ""); changed(); focusOpt(si, qi, oi === -1 ? it.options.length - 1 : oi); return; }
+    case "addOther": S[si].qs[qi].options.push("Other"); changed(); return;
+    case "delOpt": S[si].qs[qi].options.splice(Number(b.dataset.oi), 1); changed(); return;
+    case "undo": return undo();
+    case "redo": return redo();
+    case "save": return save();
+    case "newTab": return newTab();
+    case "dupTab": return newTab(true);
+    case "renameTab": return renameTab();
+    case "deleteTab": return deleteTab();
+    case "makeDefault": return makeDefault();
+    case "clientLink": return clientLink();
+    case "openLive": return window.open(liveLink(), "_blank");
+    case "openSheet": return window.open(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`, "_blank");
+    case "changePw": return changePassword();
+    case "logout": localStorage.removeItem("cq-admin"); password = ""; toast("Logged out on this device"); setTimeout(() => location.reload(), 900); return;
+    case "pvDesktop": $("#preview").classList.remove("phone"); $("#pvD").classList.add("on"); $("#pvP").classList.remove("on"); return;
+    case "pvPhone": $("#preview").classList.add("phone"); $("#pvP").classList.add("on"); $("#pvD").classList.remove("on"); return;
+    case "openPreview": document.body.classList.add("show-preview"); schedulePreview(0); return;
+    case "closePreview": document.body.classList.remove("show-preview"); return;
+  }
+});
+
+function moveQ(si, qi, dir) {
+  const S = model.sections;
+  const [it] = S[si].qs.splice(qi, 1);
+  if (dir < 0) {
+    if (qi > 0) S[si].qs.splice(qi - 1, 0, it);
+    else if (si > 0) S[si - 1].qs.push(it);
+    else S[si].qs.unshift(it);
+  } else {
+    if (qi < S[si].qs.length) S[si].qs.splice(qi + 1, 0, it);
+    else if (si < S.length - 1) S[si + 1].qs.unshift(it);
+    else S[si].qs.push(it);
+  }
+}
+
+function focusQ(si, qi) { setTimeout(() => { const el = $(`.q[data-si="${si}"][data-qi="${qi}"] .q-text`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus({ preventScroll: true }); }, 20); }
+function focusOpt(si, qi, oi) { setTimeout(() => $(`[data-bind="sections.${si}.qs.${qi}.options.${oi}"]`)?.focus(), 20); }
+function focusLast(sel) { setTimeout(() => { const all = document.querySelectorAll(sel); const el = all[all.length - 1]; el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus({ preventScroll: true }); }, 20); }
+
+/* ---------- Drag and drop questions ---------- */
+let drag = null;
+document.addEventListener("dragstart", (e) => {
+  const g = e.target.closest?.(".grip");
+  if (!g) return;
+  const qEl = g.closest(".q");
+  drag = { si: +qEl.dataset.si, qi: +qEl.dataset.qi };
+  qEl.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "q");
+  e.dataTransfer.setDragImage(qEl, 20, 20);
+});
+document.addEventListener("dragend", () => { drag = null; clearDrop(); document.querySelectorAll(".dragging").forEach((x) => x.classList.remove("dragging")); });
+function clearDrop() { document.querySelectorAll(".drop-before,.drop-after").forEach((x) => x.classList.remove("drop-before", "drop-after")); }
+document.addEventListener("dragover", (e) => {
+  if (!drag) return;
+  const qEl = e.target.closest(".q");
+  const list = e.target.closest(".questions, .section");
+  if (!qEl && !list) return;
+  e.preventDefault();
+  clearDrop();
+  if (qEl) {
+    const r = qEl.getBoundingClientRect();
+    qEl.classList.add(e.clientY < r.top + r.height / 2 ? "drop-before" : "drop-after");
+  }
+});
+document.addEventListener("drop", (e) => {
+  if (!drag) return;
+  e.preventDefault();
+  const snap = JSON.stringify(model);
+  const qEl = e.target.closest(".q");
+  const secEl = e.target.closest("[data-si]");
+  if (!secEl) return;
+  let toSi = +secEl.dataset.si, toQi;
+  if (qEl) {
+    const r = qEl.getBoundingClientRect();
+    toQi = +qEl.dataset.qi + (e.clientY < r.top + r.height / 2 ? 0 : 1);
+  } else toQi = model.sections[toSi].qs.length;
+  const [it] = model.sections[drag.si].qs.splice(drag.qi, 1);
+  if (drag.si === toSi && drag.qi < toQi) toQi--;
+  model.sections[toSi].qs.splice(toQi, 0, it);
+  model.sections[toSi].collapsed = false;
+  drag = null;
+  undoStack.push(snap); redoStack = []; lastState = JSON.stringify(model);
+  render(); updateStatus();
+});
+
+/* ---------- Undo / redo ---------- */
+function undo() {
+  if (!undoStack.length) return;
+  clearTimeout(typingTimer); typingSnap = null;
+  redoStack.push(JSON.stringify(model));
+  model = JSON.parse(undoStack.pop());
+  lastState = JSON.stringify(model);
+  render(); updateStatus();
+}
+function redo() {
+  if (!redoStack.length) return;
+  undoStack.push(JSON.stringify(model));
+  model = JSON.parse(redoStack.pop());
+  lastState = JSON.stringify(model);
+  render(); updateStatus();
+}
+function updateHistoryButtons() { $("#undoBtn").disabled = !undoStack.length; $("#redoBtn").disabled = !redoStack.length; }
+
+document.addEventListener("keydown", (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
+  const inText = /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && !["checkbox", "radio"].includes(document.activeElement.type);
+  if (mod && e.key.toLowerCase() === "z" && !inText && !$("#modalWrap").classList.contains("open")) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  if (mod && e.key.toLowerCase() === "y" && !inText) { e.preventDefault(); redo(); }
+});
+
+/* ---------- Status ---------- */
+const isDirty = () => model && snapshot() !== savedSnapshot;
+function setStatus(t, dirty = false) { const s = $("#status"); s.textContent = t; s.classList.toggle("dirty", dirty); }
+function updateStatus() {
+  updateHistoryButtons();
+  const d = isDirty();
+  $("#saveBtn").disabled = !d || !connected;
+  setStatus(!connected ? "Read only" : d ? "Unsaved changes" : "All saved", d);
+}
+window.addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ============================================================
+   PREVIEW
+   ============================================================ */
+const pv = $("#pv");
+let pvReady = false, pvTimer = null;
+pv.src = SITE_URL + "index.html?preview=1";
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin && location.origin !== "null") return;
+  if (e.data?.type === "cq-ready") { pvReady = true; sendPreview(); }
+});
+function schedulePreview(delay = 250) { clearTimeout(pvTimer); pvTimer = setTimeout(sendPreview, delay); }
+function sendPreview() {
+  if (!pvReady || !model) return;
+  const rows = [HEADERS, ...modelToRows(model).map((r) => HEADERS.map((h) => r[h] || ""))];
+  pv.contentWindow.postMessage({ type: "cq-preview", rows }, location.origin === "null" ? "*" : location.origin);
+}
+
+/* ============================================================
+   SAVE + VALIDATION
+   ============================================================ */
+function problems() {
+  const out = [];
+  model.sections.forEach((s, si) => s.qs.forEach((it, qi) => {
+    if (!it.q.trim()) out.push({ si, qi, msg: "A question has no text" });
+    else if (hasOptions(it.kind) && it.options.filter((o) => o.trim()).length < 1) out.push({ si, qi, msg: `“${it.q}” needs at least one option` });
+  }));
+  if (!model.sections.some((s) => s.qs.length)) out.push({ msg: "Add at least one question" });
+  return out;
+}
+
+async function save() {
+  if (!connected) return toast("Saving is off until the builder is connected to your Sheet", true);
+  if (!isDirty()) return toast("Nothing new to save");
+  document.querySelectorAll(".q.bad").forEach((x) => x.classList.remove("bad"));
+  const bad = problems();
+  if (bad.length) {
+    bad.forEach((p) => p.qi != null && $(`.q[data-si="${p.si}"][data-qi="${p.qi}"]`)?.classList.add("bad"));
+    const first = bad.find((p) => p.qi != null);
+    if (first) { model.sections[first.si].collapsed = false; focusQ(first.si, first.qi); }
+    return toast(bad[0].msg + (bad.length > 1 ? ` (+${bad.length - 1} more)` : ""), true);
+  }
+  const btn = $("#saveBtn");
+  btn.disabled = true; setStatus("Saving…");
+  try {
+    const snap = snapshot();
+    const res = await apiPost({ action: "save", tab: current, rows: JSON.parse(snap) });
+    if (!res.ok) throw new Error(res.error);
+    savedSnapshot = snap;
+    updateStatus();
+    toast("Saved. It’s live on the form now ✦");
+  } catch (err) {
+    updateStatus();
+    toast("Couldn’t save: " + err.message, true);
+  }
+}
+
+/* ============================================================
+   QUESTIONNAIRES (tabs)
+   ============================================================ */
+async function guardUnsaved() {
+  if (!isDirty()) return true;
+  return !!(await ask({ title: "Unsaved changes", text: "You have changes that aren’t saved. Leave them?", ok: "Discard changes", danger: true }));
+}
+
+$("#tabSel").addEventListener("change", async (e) => {
+  const name = e.target.value;
+  if (!(await guardUnsaved())) { renderTabs(); return; }
+  openTab(name);
+});
+
+async function newTab(dup = false) {
+  if (!connected) return toast("Connect the builder to your Sheet first", true);
+  if (!(await guardUnsaved())) return;
+  const fields = [{ name: "name", label: "Name (e.g. the client’s brand)", ph: "velyx", note: "Link: …/?client=…", slug: true }];
+  if (!dup) fields.push({ name: "start", type: "radio", options: [
+    { value: "default", label: `Start from a copy of “${tabs[0]}” (your default)` },
+    { value: "current", label: `Start from a copy of “${current}”` },
+    { value: "blank", label: "Start blank" },
+  ] });
+  const r = await ask({ title: dup ? "Duplicate" : "New questionnaire", text: dup ? `Make a copy of “${esc(current)}” under a new name.` : "One per client works great. They’ll get their own link.", fields, ok: "Create" });
+  if (!r) return;
+  const name = slug(r.name);
+  if (!name) return toast("Give it a name", true);
+  const from = dup ? current : r.start === "default" ? tabs[0] : r.start === "current" ? current : null;
+  setStatus("Creating…");
+  const res = await apiPost({ action: "create", tab: name, from, rows: from ? undefined : [{ type: "section", text: "First things first", help: "" }, { type: "short answer", text: "Full name", required: "yes" }] });
+  if (!res.ok) { updateStatus(); return toast(res.error, true); }
+  await refreshTabs();
+  await openTab(res.tab);
+  toast(`“${res.tab}” created`);
+}
+
+async function renameTab() {
+  if (!connected) return;
+  const r = await ask({ title: "Rename", text: "Heads up: links you already sent with the old name will fall back to your default questionnaire.", fields: [{ name: "name", label: "New name", value: current, note: `Link: …/?client=${slug(current)}`, slug: true }], ok: "Rename" });
+  if (!r) return;
+  const res = await apiPost({ action: "rename", tab: current, newName: r.name });
+  if (!res.ok) return toast(res.error, true);
+  await refreshTabs(); current = res.tab; renderTabs();
+  history.replaceState(null, "", `?tab=${encodeURIComponent(current)}`);
+  toast("Renamed");
+}
+
+async function deleteTab() {
+  if (!connected) return;
+  if (current === tabs[0]) return toast("This is your default. Make another one the default first.", true);
+  const r = await ask({ title: "Delete it?", text: `“${esc(current)}” gets deleted from your Sheet for good. Any link pointing to it will show your default questionnaire instead.`, ok: "Delete for good", danger: true });
+  if (!r) return;
+  const res = await apiPost({ action: "delete", tab: current });
+  if (!res.ok) return toast(res.error, true);
+  savedSnapshot = snapshot();
+  await refreshTabs(); await openTab(tabs[0]);
+  toast("Deleted");
+}
+
+async function makeDefault() {
+  if (!connected) return;
+  if (current === tabs[0]) return toast("It’s already the default");
+  const r = await ask({ title: "Make default?", text: `Your plain link (no ?client) will show “${esc(current)}”.`, ok: "Make default" });
+  if (!r) return;
+  const res = await apiPost({ action: "makedefault", tab: current });
+  if (!res.ok) return toast(res.error, true);
+  await refreshTabs(); renderTabs();
+  toast("Default updated");
+}
+
+async function changePassword() {
+  if (!connected) return;
+  const r = await ask({ title: "New password", fields: [{ name: "a", label: "New password (6+ characters)", type: "password" }, { name: "b", label: "Type it again", type: "password" }], ok: "Change" });
+  if (!r) return;
+  if (r.a !== r.b) return toast("Those didn’t match", true);
+  const res = await apiPost({ action: "changepassword", newPassword: r.a });
+  if (!res.ok) return toast(res.error, true);
+  password = r.a; localStorage.setItem("cq-admin", password);
+  toast("Password changed");
+}
+
+/* ---------- Client links ---------- */
+function liveLink(name = "", brand = "") {
+  const p = new URLSearchParams();
+  if (connected && current !== tabs[0]) p.set("client", current);
+  if (name) p.set("name", name);
+  if (brand) p.set("brand", brand);
+  const qs = p.toString();
+  return SITE_URL + (qs ? "?" + qs : "");
+}
+function clientLink() {
+  const m = openModal(`
+    <h3>Client link</h3>
+    <p>Fill these in and their name and brand are already typed in when they open it. The cover line greets them by name too.</p>
+    <label class="field-label">Client’s first name</label><input class="in" id="clName" placeholder="Teo" />
+    <label class="field-label">Brand name</label><input class="in" id="clBrand" placeholder="VELYX" />
+    <label class="field-label">Link to send</label>
+    <div class="linkbox"><input class="in" id="clOut" readonly /><button class="btn primary" id="clCopy">Copy</button></div>
+    <p class="hint">Opens the “${esc(current)}” questionnaire${current === tabs[0] ? " (your default)" : ""}.</p>
+    <div class="actions"><button class="btn" id="clOpen">Open it</button><button class="btn" id="clDone">Done</button></div>`);
+  const upd = () => ($("#clOut").value = liveLink($("#clName").value.trim(), $("#clBrand").value.trim()));
+  upd();
+  m.oninput = upd;
+  m.onkeydown = null;
+  m.onclick = async (e) => {
+    if (e.target.id === "clCopy") { await navigator.clipboard.writeText($("#clOut").value); e.target.textContent = "Copied ✓"; setTimeout(() => (e.target.textContent = "Copy"), 1500); }
+    if (e.target.id === "clOpen") window.open($("#clOut").value, "_blank");
+    if (e.target.id === "clDone") closeModal();
+  };
+}
+
+/* ---------- Templates ---------- */
+function pickTemplate() {
+  const m = openModal(`
+    <h3>Section templates</h3>
+    <p>Drop in a ready-made section, then tweak, delete or reorder anything inside it.</p>
+    <div class="tpl-grid">${TEMPLATES.map((t, i) => `
+      <button class="tpl" data-tpl="${i}">
+        <span class="mono">${t.qs.length} questions</span>
+        <b>${esc(t.title)}</b>
+        <i>${esc(t.lead)}</i>
+      </button>`).join("")}</div>
+    <div class="actions"><button class="btn" data-close>Close</button></div>`, true);
+  m.onkeydown = null;
+  m.onclick = (e) => {
+    if (e.target.closest("[data-close]")) return closeModal();
+    const b = e.target.closest("[data-tpl]"); if (!b) return;
+    const snap = JSON.stringify(model);
+    const t = clone(TEMPLATES[+b.dataset.tpl]);
+    model.sections.push({ title: t.title, lead: t.lead, qs: t.qs, collapsed: false });
+    undoStack.push(snap); redoStack = []; lastState = JSON.stringify(model);
+    closeModal(); render(); updateStatus();
+    const secs = document.querySelectorAll(".section"); secs[secs.length - 1].scrollIntoView({ behavior: "smooth", block: "start" });
+    toast(`“${t.title}” added. Save when you’re happy.`);
+  };
+}
+
+boot().catch((err) => {
+  console.error(err);
+  $("#editor").innerHTML = `<div class="notice"><b>Couldn’t load</b><p>${esc(err.message)}. Check your connection and refresh.</p></div>`;
+  setStatus("Error");
+});
+</script>
+</body>
+</html>

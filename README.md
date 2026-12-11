@@ -1,5 +1,12 @@
 # Brand Questionnaire
 
+**Edit questionnaires visually:** open `/builder.html` on the live site (e.g. `https://raghavprenaur-hash.github.io/Client-Questionnaire/builder.html`).
+Add, rename, reorder and delete sections and questions, pick field types from a dropdown, toggle required, drop in section templates, make one questionnaire per client and copy their link.
+Saving writes straight into the Google Sheet, so the form updates right away.
+
+The builder talks to the Sheet through a small Google Apps Script (`apps-script/Code.gs`), attached to the Sheet and deployed as a web app.
+Its URL goes in `builder.html` as `SCRIPT_URL`. Forgot the builder password? In the Apps Script editor, run `resetPassword`, then pick a new one in the builder.
+
 Live site: GitHub Pages. Questions: a Google Sheet. Edit the Sheet, refresh the site, done. No pushing.
 
 ## Editing questions
