@@ -76,6 +76,7 @@ function doPost(e) {
         } else {
           sheet = book.insertSheet(name, book.getSheets().length);
           writeRows(sheet, body.rows || []);
+          sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold").setBackground("#f3f3f3");
         }
         return json({ ok: true, tab: sheet.getName() });
       }
@@ -120,11 +121,15 @@ function doPost(e) {
 }
 
 function writeRows(sheet, rows) {
+  const width = HEADERS.length;
   const data = [HEADERS].concat(rows.map((r) => HEADERS.map((h) => (r[h] == null ? "" : String(r[h])))));
-  sheet.clear();
+  const height = Math.max(sheet.getLastRow(), data.length, 1);
+  const area = sheet.getRange(1, 1, height, width);
+  // The builder decides what's valid now, so old dropdown rules in these columns would only get in the way
+  area.clearDataValidations();
+  area.clearContent();
   // Plain text, so things like "1-10" never turn into dates
-  sheet.getRange(1, 1, data.length, HEADERS.length).setNumberFormat("@").setValues(data);
-  sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold").setBackground("#f3f3f3");
+  sheet.getRange(1, 1, data.length, width).setNumberFormat("@").setValues(data);
   sheet.setFrozenRows(1);
 }
 
